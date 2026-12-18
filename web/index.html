@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Personal AI Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header / Top Bar -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon"></div>
+                <div class="logo-text">
+                    <h1><span id="headerBotName">Personal AI</span> <span>AGENT</span></h1>
+                    <span class="subtitle">Voice &amp; Local System Control</span>
+                </div>
+            </div>
+
+            <div class="status-badge" id="connectionStatus">
+                <span class="status-dot"></span>
+                <span id="statusText">Connecting...</span>
+            </div>
+
+            <div class="settings-bar">
+                <div class="active-summary-bar" title="Active models configured in API Keys & Models">
+                    <div class="active-pill">
+                        <span class="pill-label">⚡ AI Model:</span>
+                        <span class="pill-value" id="activeLlmDisplay">gemini · gemini-3.5-flash-lite</span>
+                    </div>
+                    <div class="active-pill">
+                        <span class="pill-label">🗣️ TTS Model:</span>
+                        <span class="pill-value" id="activeTtsDisplay">maya</span>
+                    </div>
+                    <div class="active-pill">
+                        <span class="pill-label">🎙️ STT Model:</span>
+                        <span class="pill-value" id="activeSttDisplay">groq</span>
+                    </div>
+                </div>
+
+                <button class="btn-config" id="openConfigModalBtn" title="Configure API Keys, Bot Name & Custom Models">
+                    ⚙️ API Keys &amp; Models
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid">
+            <!-- Left Column: Audio Visualizer & Controls -->
+            <section class="card visualizer-card">
+                <div class="card-header">
+                    <h2>VOICE CORE</h2>
+                    <span class="badge" id="micStateBadge">MIC ACTIVE</span>
+                </div>
+                
+                <div class="visualizer-container">
+                    <canvas id="visualizerCanvas"></canvas>
+                    <div class="orb-core" id="orbCore"></div>
+                </div>
+
+                <div class="voice-status-text" id="voiceStatusText">
+                    Listening for your voice command...
+                </div>
+
+                <div class="controls-bar">
+                    <button class="btn btn-primary" id="toggleMicBtn">
+                        <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5zm6 6c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+                        <span id="micBtnText">Mute Mic</span>
+                    </button>
+                    
+                    <button class="btn btn-secondary" id="recordAudioBtn" title="Record audio clip & transcribe via active Server STT (Groq/NVIDIA/OpenAI/Gemini)">
+                        <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+                        <span id="recordAudioText">Record Clip</span>
+                    </button>
+
+                    <button class="btn btn-secondary" id="speakResponseToggle">
+                        <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                        <span>TTS Audio: ON</span>
+                    </button>
+
+                    <button class="btn btn-secondary" id="clearHistoryBtn" title="Clear Agent Memory History">
+                        <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M19 4h-3.5l-1-1h-5l-1 1H5v2h14M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12z"/></svg>
+                        <span>Clear Memory</span>
+                    </button>
+
+                    <button class="btn btn-secondary" id="testVoiceBtn" title="Test Audio / Unmute Browser Audio">
+                        <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                        <span>Test Voice 🔊</span>
+                    </button>
+                </div>
+
+                <!-- Persistent Audio Player for TTS -->
+                <audio id="ttsAudioPlayer" preload="auto" playsinline style="display:none;"></audio>
+
+                <!-- Text Fallback Input -->
+                <div class="text-input-box">
+                    <input type="text" id="textPromptInput" placeholder="Type a command (e.g., 'Open Notepad', 'System status', 'Mute volume')...">
+                    <button id="sendPromptBtn">Send</button>
+                </div>
+            </section>
+
+            <!-- Middle Column: Telemetry & Quick Action Cards -->
+            <section class="center-column">
+                <div class="telemetry-grid">
+                    <div class="card metric-card">
+                        <div class="metric-title">CPU USAGE</div>
+                        <div class="metric-value" id="cpuValue">0%</div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="cpuBar" style="width: 0%;"></div></div>
+                    </div>
+
+                    <div class="card metric-card">
+                        <div class="metric-title">RAM MEMORY</div>
+                        <div class="metric-value" id="ramValue">0 GB / 0%</div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="ramBar" style="width: 0%;"></div></div>
+                    </div>
+
+                    <div class="card metric-card">
+                        <div class="metric-title">DISK SPACE</div>
+                        <div class="metric-value" id="diskValue">0 GB / 0%</div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="diskBar" style="width: 0%;"></div></div>
+                    </div>
+
+                    <div class="card metric-card">
+                        <div class="metric-title">BATTERY</div>
+                        <div class="metric-value" id="batteryValue">N/A</div>
+                        <div class="progress-bar-bg"><div class="progress-bar-fill" id="batteryBar" style="width: 0%;"></div></div>
+                    </div>
+                </div>
+
+                <!-- Quick Action Buttons -->
+                <div class="card quick-actions-card">
+                    <div class="card-header">
+                        <h2>QUICK SYSTEM ACTIONS</h2>
+                    </div>
+                    <div class="quick-btn-grid">
+                        <button class="quick-btn" onclick="triggerQuickTool('get_system_status', {})">
+                            📊 Check System Stats
+                        </button>
+                        <button class="quick-btn" onclick="triggerQuickTool('open_app_or_url', {'target': 'notepad'})">
+                            📝 Open Notepad
+                        </button>
+                        <button class="quick-btn" onclick="triggerQuickTool('open_app_or_url', {'target': 'code'})">
+                            💻 Open VS Code
+                        </button>
+                        <button class="quick-btn" onclick="triggerQuickTool('take_screenshot', {})">
+                            📸 Take Screenshot
+                        </button>
+                        <button class="quick-btn" onclick="triggerQuickTool('control_volume', {'action': 'mute'})">
+                            🔇 Mute System Volume
+                        </button>
+                        <button class="quick-btn" onclick="sendPrompt('Generate an image of a futuristic cyberpunk city with neon lights')">
+                            🎨 Generate Image (SDXL Turbo)
+                        </button>
+                        <button class="quick-btn" onclick="sendPrompt('Search the web for latest AI news')">
+                            🌐 Search Web (Tavily)
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Live Transcript & Tool Execution Stream -->
+            <section class="card stream-card">
+                <div class="card-header">
+                    <h2>LIVE AGENT STREAM</h2>
+                    <button class="btn-clear" id="clearLogBtn">Clear</button>
+                </div>
+
+                <div class="log-stream" id="logStream">
+                    <div class="log-entry system-entry">
+                        <span class="timestamp">System:</span> <span id="initBotWelcome">Custom Personal AI Agent Initialized. Standing by for voice or text instructions.</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- API Keys & Custom Models Modal -->
+    <div class="modal-overlay" id="configModal" aria-hidden="true">
+        <div class="modal-dialog" role="dialog" aria-labelledby="configModalTitle">
+            <div class="modal-header">
+                <div>
+                    <h2 id="configModalTitle">⚙️ API Keys &amp; Custom Model Configuration</h2>
+                    <p class="modal-subtitle">Bring your own API keys and choose any model ID. Keys are stored locally and never exposed back to the browser.</p>
+                </div>
+                <button class="modal-close-btn" id="closeConfigModalBtn" title="Close">&times;</button>
+            </div>
+
+            <form id="configForm" class="modal-body">
+                <div class="config-section">
+                    <h3>🤖 Assistant Identity</h3>
+                    <div class="form-field">
+                        <label for="cfgBotNameInput">Custom Bot Name (used in UI &amp; AI system prompt)</label>
+                        <input type="text" id="cfgBotNameInput" maxlength="32" placeholder="e.g. Personal AI, NOVA, ATLAS, FRIDAY">
+                    </div>
+                </div>
+
+                <div class="config-section">
+                    <h3>🧠 Active LLM Provider &amp; Best / Custom Model</h3>
+                    <div class="config-grid-2">
+                        <div class="form-field">
+                            <label for="cfgProviderSelect">LLM Provider</label>
+                            <select id="cfgProviderSelect">
+                                <option value="gemini">Google Gemini</option>
+                                <option value="groq">Groq</option>
+                                <option value="nvidia">NVIDIA NIM</option>
+                                <option value="openai">OpenAI / OpenRouter / Custom Compatible</option>
+                                <option value="ollama">Ollama (Local)</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="cfgLlmPresetSelect">Best Available Models (Quick Pick)</label>
+                            <select id="cfgLlmPresetSelect"></select>
+                        </div>
+                    </div>
+                    <div class="config-grid-2" style="margin-top: 0.75rem;">
+                        <div class="form-field">
+                            <label for="cfgModelInput">Model Name / ID (or enter custom ID)</label>
+                            <input type="text" id="cfgModelInput" list="cfgModelSuggestions" placeholder="e.g. gemini-3.5-flash-lite, gpt-4o-mini, llama-3.3-70b-versatile">
+                            <datalist id="cfgModelSuggestions"></datalist>
+                        </div>
+                        <div class="form-field">
+                            <label for="cfgOpenaiBaseUrl">OpenAI-Compatible Base URL (OpenAI / OpenRouter / vLLM)</label>
+                            <input type="url" id="cfgOpenaiBaseUrl" placeholder="https://api.openai.com/v1">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="config-section">
+                    <h3>🗣️ Text-to-Speech (TTS) &amp; 🎙️ Speech-to-Text (STT) Models</h3>
+                    <p class="section-hint">Select any TTS and STT provider, pick from its best available models, or type a custom model/voice ID.</p>
+                    <div class="config-grid-2">
+                        <div class="form-field">
+                            <label for="cfgTtsProviderSelect">TTS Provider</label>
+                            <select id="cfgTtsProviderSelect">
+                                <option value="maya">Maya1 Expressive TTS</option>
+                                <option value="nvidia">NVIDIA Chatterbox / Edge / Offline SAPI</option>
+                                <option value="openai">OpenAI / Custom OpenAI-Compatible TTS</option>
+                                <option value="elevenlabs">ElevenLabs TTS</option>
+                                <option value="gemini">Google Gemini Native TTS</option>
+                                <option value="edge">Microsoft Edge Neural TTS</option>
+                                <option value="sapi">Windows Offline SAPI</option>
+                                <option value="browser">Browser Web Speech API</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="cfgTtsPresetSelect">Best Available TTS Model (Quick Pick)</label>
+                            <select id="cfgTtsPresetSelect"></select>
+                        </div>
+                    </div>
+                    <div class="config-grid-2" style="margin-top: 0.75rem;">
+                        <div class="form-field">
+                            <label for="cfgTtsModelInput">TTS Model ID (preset or custom)</label>
+                            <input type="text" id="cfgTtsModelInput" placeholder="e.g. gpt-4o-mini-tts, eleven_multilingual_v2, gemini-2.5-flash-preview-tts">
+                        </div>
+                        <div class="form-field">
+                            <label for="cfgTtsVoiceInput">TTS Voice / Voice ID</label>
+                            <input type="text" id="cfgTtsVoiceInput" list="cfgTtsVoiceSuggestions" placeholder="e.g. alloy, Kore, JBFqnCBsd6RMkjVDRZzb, en-US-AriaNeural">
+                            <datalist id="cfgTtsVoiceSuggestions"></datalist>
+                        </div>
+                    </div>
+                    <div class="form-field" style="margin-top: 0.75rem;">
+                        <label for="cfgTtsBaseUrl">Custom TTS Base URL (optional, e.g. Kokoro-FastAPI / LocalAI; defaults to OpenAI Base URL)</label>
+                        <input type="url" id="cfgTtsBaseUrl" placeholder="http://localhost:8880/v1">
+                    </div>
+
+                    <hr class="section-divider">
+
+                    <div class="config-grid-2">
+                        <div class="form-field">
+                            <label for="cfgSttProviderSelect">STT Provider</label>
+                            <select id="cfgSttProviderSelect">
+                                <option value="groq">Groq Whisper</option>
+                                <option value="nvidia">NVIDIA Riva Parakeet ASR</option>
+                                <option value="openai">OpenAI / Custom Whisper API</option>
+                                <option value="gemini">Google Gemini Audio Transcription</option>
+                                <option value="web_speech">Browser Web Speech API</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="cfgSttPresetSelect">Best Available STT Model (Quick Pick)</label>
+                            <select id="cfgSttPresetSelect"></select>
+                        </div>
+                    </div>
+                    <div class="config-grid-2" style="margin-top: 0.75rem;">
+                        <div class="form-field">
+                            <label for="cfgSttModelInput">STT Model ID (preset or custom)</label>
+                            <input type="text" id="cfgSttModelInput" placeholder="e.g. whisper-large-v3-turbo, gpt-4o-transcribe, gemini-2.5-flash">
+                        </div>
+                        <div class="form-field">
+                            <label for="cfgSttBaseUrl">Custom STT Base URL (optional, e.g. Faster-Whisper / Speaches)</label>
+                            <input type="url" id="cfgSttBaseUrl" placeholder="http://localhost:8001/v1">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="config-section">
+                    <h3>🔑 Provider API Keys</h3>
+                    <p class="section-hint">Leave a key input blank to keep its currently saved value.</p>
+                    <div class="keys-list">
+                        <div class="key-row" data-key="GEMINI_API_KEY">
+                            <div class="key-row-head">
+                                <label for="key_GEMINI_API_KEY">Google Gemini (<code>GEMINI_API_KEY</code>)</label>
+                                <span class="key-status-badge" id="status_GEMINI_API_KEY">Checking...</span>
+                            </div>
+                            <div class="key-input-group">
+                                <input type="password" id="key_GEMINI_API_KEY" autocomplete="off" placeholder="Enter new Gemini API key (AIza...)">
+                                <button type="button" class="btn-mini toggle-vis-btn" data-target="key_GEMINI_API_KEY">Show</button>
+                                <button type="button" class="btn-mini btn-danger-mini clear-key-btn" data-key="GEMINI_API_KEY">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="key-row" data-key="GROQ_API_KEY">
+                            <div class="key-row-head">
+                                <label for="key_GROQ_API_KEY">Groq LLM &amp; Whisper STT (<code>GROQ_API_KEY</code>)</label>
+                                <span class="key-status-badge" id="status_GROQ_API_KEY">Checking...</span>
+                            </div>
+                            <div class="key-input-group">
+                                <input type="password" id="key_GROQ_API_KEY" autocomplete="off" placeholder="Enter new Groq API key (gsk_...)">
+                                <button type="button" class="btn-mini toggle-vis-btn" data-target="key_GROQ_API_KEY">Show</button>
+                                <button type="button" class="btn-mini btn-danger-mini clear-key-btn" data-key="GROQ_API_KEY">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="key-row" data-key="NVIDIA_API_KEY">
+                            <div class="key-row-head">
+                                <label for="key_NVIDIA_API_KEY">NVIDIA NIM (<code>NVIDIA_API_KEY</code>)</label>
+                                <span class="key-status-badge" id="status_NVIDIA_API_KEY">Checking...</span>
+                            </div>
+                            <div class="key-input-group">
+                                <input type="password" id="key_NVIDIA_API_KEY" autocomplete="off" placeholder="Enter new NVIDIA API key (nvapi-...)">
+                                <button type="button" class="btn-mini toggle-vis-btn" data-target="key_NVIDIA_API_KEY">Show</button>
+                                <button type="button" class="btn-mini btn-danger-mini clear-key-btn" data-key="NVIDIA_API_KEY">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="key-row" data-key="OPENAI_API_KEY">
+                            <div class="key-row-head">
+                                <label for="key_OPENAI_API_KEY">OpenAI / Custom LLM+Audio API (<code>OPENAI_API_KEY</code>)</label>
+                                <span class="key-status-badge" id="status_OPENAI_API_KEY">Checking...</span>
+                            </div>
+                            <div class="key-input-group">
+                                <input type="password" id="key_OPENAI_API_KEY" autocomplete="off" placeholder="Enter OpenAI / OpenRouter / Custom API key (sk-...)">
+                                <button type="button" class="btn-mini toggle-vis-btn" data-target="key_OPENAI_API_KEY">Show</button>
+                                <button type="button" class="btn-mini btn-danger-mini clear-key-btn" data-key="OPENAI_API_KEY">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="key-row" data-key="ELEVENLABS_API_KEY">
+                            <div class="key-row-head">
+                                <label for="key_ELEVENLABS_API_KEY">ElevenLabs TTS (<code>ELEVENLABS_API_KEY</code>)</label>
+                                <span class="key-status-badge" id="status_ELEVENLABS_API_KEY">Checking...</span>
+                            </div>
+                            <div class="key-input-group">
+                                <input type="password" id="key_ELEVENLABS_API_KEY" autocomplete="off" placeholder="Enter ElevenLabs API key (sk_...)">
+                                <button type="button" class="btn-mini toggle-vis-btn" data-target="key_ELEVENLABS_API_KEY">Show</button>
+                                <button type="button" class="btn-mini btn-danger-mini clear-key-btn" data-key="ELEVENLABS_API_KEY">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="key-row" data-key="TTS_API_KEY">
+                            <div class="key-row-head">
+                                <label for="key_TTS_API_KEY">Dedicated Custom TTS Key (optional override, <code>TTS_API_KEY</code>)</label>
+                                <span class="key-status-badge" id="status_TTS_API_KEY">Checking...</span>
+                            </div>
+                            <div class="key-input-group">
+                                <input type="password" id="key_TTS_API_KEY" autocomplete="off" placeholder="Optional dedicated TTS API key (defaults to OPENAI_API_KEY)">
+                                <button type="button" class="btn-mini toggle-vis-btn" data-target="key_TTS_API_KEY">Show</button>
+                                <button type="button" class="btn-mini btn-danger-mini clear-key-btn" data-key="TTS_API_KEY">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="key-row" data-key="STT_API_KEY">
+                            <div class="key-row-head">
+                                <label for="key_STT_API_KEY">Dedicated Custom STT Key (optional override, <code>STT_API_KEY</code>)</label>
+                                <span class="key-status-badge" id="status_STT_API_KEY">Checking...</span>
+                            </div>
+                            <div class="key-input-group">
+                                <input type="password" id="key_STT_API_KEY" autocomplete="off" placeholder="Optional dedicated STT API key (defaults to OPENAI_API_KEY)">
+                                <button type="button" class="btn-mini toggle-vis-btn" data-target="key_STT_API_KEY">Show</button>
+                                <button type="button" class="btn-mini btn-danger-mini clear-key-btn" data-key="STT_API_KEY">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="key-row" data-key="TAVILY_API_KEY">
+                            <div class="key-row-head">
+                                <label for="key_TAVILY_API_KEY">Tavily Web Search (<code>TAVILY_API_KEY</code>)</label>
+                                <span class="key-status-badge" id="status_TAVILY_API_KEY">Checking...</span>
+                            </div>
+                            <div class="key-input-group">
+                                <input type="password" id="key_TAVILY_API_KEY" autocomplete="off" placeholder="Enter Tavily API key (tvly-...)">
+                                <button type="button" class="btn-mini toggle-vis-btn" data-target="key_TAVILY_API_KEY">Show</button>
+                                <button type="button" class="btn-mini btn-danger-mini clear-key-btn" data-key="TAVILY_API_KEY">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="key-row" data-key="HF_TOKEN">
+                            <div class="key-row-head">
+                                <label for="key_HF_TOKEN">Hugging Face SDXL-Turbo (<code>HF_TOKEN</code>)</label>
+                                <span class="key-status-badge" id="status_HF_TOKEN">Checking...</span>
+                            </div>
+                            <div class="key-input-group">
+                                <input type="password" id="key_HF_TOKEN" autocomplete="off" placeholder="Enter Hugging Face token (hf_...)">
+                                <button type="button" class="btn-mini toggle-vis-btn" data-target="key_HF_TOKEN">Show</button>
+                                <button type="button" class="btn-mini btn-danger-mini clear-key-btn" data-key="HF_TOKEN">Clear</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="config-section">
+                    <h3>🎙️ Voice &amp; Maya TTS Endpoint</h3>
+                    <div class="config-grid-2">
+                        <div class="form-field">
+                            <label for="cfgMayaEngine">Maya TTS Engine Mode</label>
+                            <select id="cfgMayaEngine">
+                                <option value="auto">Auto</option>
+                                <option value="api">Remote API</option>
+                                <option value="local">Local Transformers + SNAC</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="cfgMayaUrl">Maya Remote API URL (optional)</label>
+                            <input type="url" id="cfgMayaUrl" placeholder="http://localhost:8080/v1/tts">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="cfgPersistEnv" checked>
+                        <span>Persist settings to local <code>.env</code> file</span>
+                    </label>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary" id="cancelConfigModalBtn">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="saveConfigBtn">Save &amp; Apply</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js?v=3"></script>
+</body>
+</html>

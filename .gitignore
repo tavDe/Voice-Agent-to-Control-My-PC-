@@ -1,0 +1,43 @@
+# Environment variables & API keys
+.env
+*.env
+!.env.example
+guardrails/.env
+
+# Python & Virtual Environments
+.venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Runtime & user-generated artifacts
+data/
+screenshots/*.png
+generated_images/*.png
+scratch/
+guardrails/rails_activations.jsonl
+*.wav
+*.mp3
+
+# Logs & temporary files
+*.log
+realtimesst.log
+
+# Large binaries & archives
+*.zip
+RealtimeTTS-0.5.7/
+RealtimeTTS-0.5.7.zip
+VC_redist.x64.exe
+
+# IDE & Editor folders
+.vscode/
+.idea/
+*.swp
+
+# OS generated files
+.DS_Store
+Thumbs.db
